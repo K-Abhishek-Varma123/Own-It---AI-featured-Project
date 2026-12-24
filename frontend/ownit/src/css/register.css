@@ -1,0 +1,47 @@
+.register-card {
+    padding-top: 32px;
+}
+
+.register-card .login-brand {
+    margin-bottom: 28px;
+}
+
+.register-card .login-subtitle {
+    margin-bottom: 20px;
+}
+
+.register-form {
+    gap: 7px;
+}
+
+.register-form label {
+    margin-top: 3px;
+}
+
+.register-form button {
+    margin-top: 10px;
+}
+
+.register-signin {
+    margin: 21px 0 0;
+    color: #00000099;
+    font-size: 12px;
+    text-align: center;
+}
+
+.register-signin a {
+    color: #1d4ed8;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.register-signin a:hover {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .register-card {
+        padding-top: 27px;
+    }
+}
