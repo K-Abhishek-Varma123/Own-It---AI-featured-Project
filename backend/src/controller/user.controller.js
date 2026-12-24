@@ -141,4 +141,21 @@ async function logout(req,res) {
     })
 }
 
-export default { registerUser, login, logout }
+async function authMe(req,res) {
+    const userId = req.userId;
+    const [existing] = await pool.execute(
+        "select username from users where id = ?",
+        [userId]
+    );
+    if(existing.length == 0)
+    {
+        return res.status(403).json({
+            message: "User Not found"
+        });
+    }
+    res.status(200).json({
+        message: "User Found"
+    });
+}
+
+export default { registerUser, login, logout, authMe }

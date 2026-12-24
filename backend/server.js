@@ -1,6 +1,6 @@
 import app from "./src/app.js";
-import connectDb  from "./src/config.js/mongodb.js";
-import { connectMyDb } from "./src/config.js/mysql.js";
+import connectDb  from "./src/config/mongodb.js";
+import { connectMyDb } from "./src/config/mysql.js";
 
 connectDb();
 connectMyDb();

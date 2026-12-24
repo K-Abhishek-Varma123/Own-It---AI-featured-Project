@@ -12,7 +12,7 @@ async function userMiddleware(req,res,next)
         if(!token)
         {
             return res.status(401).json({
-                message: "Token not found reLogin"
+                message: "UnAuthorized"
             })
         }
         const decode = jwt.verify(token,config.JWT_SECRET);

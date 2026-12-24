@@ -1,4 +1,5 @@
 import taskModel from "../model/task.model.js";
+import historyModel from "../model/history.model.js";
 
 async function getTask(req,res)
 {
@@ -53,8 +54,10 @@ async function deleteTask(req,res)
 {
     try{
         const { id } = req.params;
-        const task = await taskModel.findOneAndDelete({
-            _id: id
+        const userId = req.userId;
+        const task = await taskModel.findOne({
+            _id: id,
+            userId
         });
         if(!task)
         {
@@ -62,9 +65,26 @@ async function deleteTask(req,res)
                 message: "Task Not found"
             })
         }
+        const history = await historyModel.create({
+            userId,
+            description: task.description,
+            isCompleted: false
+        });
+        const deletedTask = await taskModel.findOneAndDelete({
+            _id: id,
+            userId
+        });
+        if(!deletedTask)
+        {
+            await historyModel.findByIdAndDelete(history._id);
+            return res.status(400).json({
+                message: "Task Not found"
+            });
+        }
         res.status(200).json({
             message: "Task Deleted Successfully",
-            task // to store in history.
+            task: deletedTask,
+            history
         });
     }
     catch(err)
@@ -73,6 +93,26 @@ async function deleteTask(req,res)
         return res.status(500).json({
             message: "Failed to delete task"
         })
+    }
+}
+
+async function getHistory(req,res)
+{
+    try{
+        const history = await historyModel.find({
+            userId: req.userId
+        }).sort({ createdAt: -1 });
+        return res.status(200).json({
+            message: "History fetched successfully",
+            history
+        });
+    }
+    catch(err)
+    {
+        console.log(err.message || "Failed to fetch task history");
+        return res.status(500).json({
+            message: "Error on fetching task history"
+        });
     }
 }
 
@@ -145,10 +185,50 @@ async function getOneTask(req,res)
         })
     }
 }
-//should write.
 async function done(req,res)
 {
-
+    try{
+        const userId = req.userId;
+        const { id } = req.params;
+        const task = await taskModel.findOne({
+            _id: id,
+            userId
+        });
+        if(!task)
+        {
+            return res.status(404).json({
+                message: "Task not found"
+            });
+        }
+        const history = await historyModel.create({
+            userId,
+            description: task.description,
+            isCompleted: true
+        });
+        const deletedTask = await taskModel.findOneAndDelete({
+            _id: id,
+            userId
+        });
+        if(!deletedTask)
+        {
+            await historyModel.findByIdAndDelete(history._id);
+            return res.status(404).json({
+                message: "Task not found"
+            });
+        }
+        return res.status(200).json({
+            message: "Task completed successfully",
+            task: history,
+            history
+        });
+    }
+    catch(err)
+    {
+        console.log(err.message || "Failed to complete task");
+        return res.status(500).json({
+            message: "Failed to complete task"
+        });
+    }
 }
 
-export default { getTask, createTask, deleteTask, updateTask, getOneTask };
+export default { getTask, createTask, deleteTask, updateTask, getOneTask, getHistory, done };
