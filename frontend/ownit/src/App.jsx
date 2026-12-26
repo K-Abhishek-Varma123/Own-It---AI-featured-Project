@@ -1,5 +1,5 @@
 import Login from "./components/Login";
-import Dashboard from "./components/dashboard";
+import Dashboard from "./components/Dashboard";
 import History from "./components/History";
 import Ai from "./components/Ai";
 import { Routes,Route } from "react-router-dom";

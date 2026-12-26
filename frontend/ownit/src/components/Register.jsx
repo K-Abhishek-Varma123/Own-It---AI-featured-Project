@@ -4,6 +4,11 @@ import api from "../services/app";
 import "../css/login.css";
 import "../css/register.css";
 
+const USERNAME_MIN_LENGTH = 2;
+const USERNAME_MAX_LENGTH = 32;
+const EMAIL_MIN_LENGTH = 5;
+const EMAIL_MAX_LENGTH = 254;
+
 function Register() {
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
@@ -17,6 +22,19 @@ function Register() {
         event.preventDefault();
         setError("");
 
+        const normalizedUsername = username.trim();
+        const normalizedEmail = email.trim();
+        if (
+            normalizedUsername.length < USERNAME_MIN_LENGTH
+            || normalizedUsername.length > USERNAME_MAX_LENGTH
+        ) {
+            setError("Name must be between 2 and 32 characters.");
+            return;
+        }
+        if (normalizedEmail.length < EMAIL_MIN_LENGTH || normalizedEmail.length > EMAIL_MAX_LENGTH) {
+            setError("Email must be between 5 and 254 characters.");
+            return;
+        }
         if (password !== confirmPassword) {
             setError("Passwords do not match.");
             return;
@@ -24,11 +42,17 @@ function Register() {
 
         setSubmitting(true);
         try {
-            await api.post("/api/auth/register", {
-                username: username.trim(),
-                email: email.trim(),
+            const response = await api.post("/api/auth/register", {
+                username: normalizedUsername,
+                email: normalizedEmail,
                 password
             });
+            const user = response.data?.user;
+            if (!user?.username || !user?.id) {
+                throw new Error("The account service did not return your profile details.");
+            }
+            window.localStorage.setItem("ownit.username", user.username);
+            window.localStorage.setItem("ownit.userId", user.id);
             navigate("/dashboard", { replace: true });
         } catch (requestError) {
             setError(
@@ -55,24 +79,32 @@ function Register() {
                 {error && <div className="login-error" role="alert">{error}</div>}
 
                 <form className="login-form register-form" onSubmit={handleSubmit}>
-                    <label htmlFor="register-username">Name</label>
+                    <label htmlFor="register-username">
+                        Name <span className="login-field-limit">2–32 characters</span>
+                    </label>
                     <input
                         id="register-username"
                         type="text"
                         name="username"
                         placeholder="Your name"
                         autoComplete="name"
+                        minLength={USERNAME_MIN_LENGTH}
+                        maxLength={USERNAME_MAX_LENGTH}
                         value={username}
                         onChange={(event) => setUsername(event.target.value)}
                         required
                     />
-                    <label htmlFor="register-email">Email address</label>
+                    <label htmlFor="register-email">
+                        Email address <span className="login-field-limit">5–254 characters</span>
+                    </label>
                     <input
                         id="register-email"
                         type="email"
                         name="email"
                         placeholder="you@example.com"
                         autoComplete="email"
+                        minLength={EMAIL_MIN_LENGTH}
+                        maxLength={EMAIL_MAX_LENGTH}
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
                         required

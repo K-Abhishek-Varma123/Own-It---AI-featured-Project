@@ -4,6 +4,7 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import taskrouter from "./routes/task.route.js";
 import cors from "cors";
+import airouter from "./routes/ai.route.js";
 
 const app = express();
 
@@ -20,6 +21,6 @@ app.use(cookieParser());
 
 app.use("/api",taskrouter);
 app.use("/api/auth",userrouter);
-
+app.use("/ai",airouter);
 
 export default app;

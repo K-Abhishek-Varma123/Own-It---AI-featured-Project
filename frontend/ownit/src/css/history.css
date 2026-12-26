@@ -135,9 +135,9 @@
 }
 
 .history-content {
-    width: min(100%, 930px);
+    width: min(100%, 1180px);
     margin: 0 auto;
-    padding: 66px clamp(24px, 6vw, 78px) 48px;
+    padding: 66px clamp(24px, 4vw, 70px) 48px;
 }
 
 .history-eyebrow {
@@ -164,8 +164,15 @@
 .history-intro {
     margin: 10px 0 35px;
     color: #00000099;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
+}
+
+.history-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
 }
 
 .history-panel {
@@ -196,7 +203,8 @@
 .history-panel-heading p {
     margin: 6px 0 0;
     color: #00000099;
-    font-size: 11px;
+    font-size: 13px;
+    line-height: 1.45;
 }
 
 .history-total {
@@ -256,7 +264,7 @@
     overflow-wrap: anywhere;
     margin: 0;
     color: var(--black);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 550;
     line-height: 1.45;
 }
@@ -265,7 +273,7 @@
     display: block;
     margin-top: 5px;
     color: #00000099;
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .history-status {
@@ -288,7 +296,7 @@
 .history-state {
     padding: 49px 20px;
     color: #00000099;
-    font-size: 12px;
+    font-size: 14px;
     text-align: center;
 }
 
@@ -313,7 +321,8 @@
 .history-empty p {
     margin: 7px 0 0;
     color: #00000099;
-    font-size: 11px;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 .history-error {
@@ -327,7 +336,7 @@
     border-radius: 8px;
     background: var(--blue-pale);
     color: var(--black);
-    font-size: 12px;
+    font-size: 14px;
 }
 
 .history-error p {
@@ -344,6 +353,134 @@
     white-space: nowrap;
 }
 
+.ai-history-panel {
+    min-width: 0;
+}
+
+.ai-history-list {
+    padding: 0 25px;
+}
+
+.ai-history-row {
+    padding: 19px 0;
+    border-bottom: 1px solid var(--blue-line);
+}
+
+.ai-history-row:last-child {
+    border-bottom: 0;
+}
+
+.ai-history-prompt,
+.ai-history-reply {
+    min-width: 0;
+}
+
+.ai-history-prompt > span,
+.ai-history-reply > span {
+    color: var(--blue-deep);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+}
+
+.ai-history-prompt p,
+.ai-history-reply p {
+    overflow-wrap: anywhere;
+    margin: 6px 0 0;
+    color: var(--black);
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+}
+
+.ai-history-reply {
+    margin: 13px 0 0 15px;
+    padding-left: 13px;
+    border-left: 2px solid var(--blue-line);
+}
+
+.ai-history-reply time {
+    display: block;
+    margin-top: 7px;
+    color: #00000080;
+    font-size: 12px;
+}
+
+.ownit-history.history-dark {
+    --black: #f1f5f9;
+    --white: #111827;
+    --blue-pale: #172554;
+    --blue-line: #334155;
+    background: #0b1220;
+    color: #e2e8f0;
+}
+
+.history-dark .history-sidebar,
+.history-dark .history-topbar,
+.history-dark .history-panel {
+    background: #111827;
+}
+
+.history-dark .history-brand,
+.history-dark .history-nav-link,
+.history-dark .history-content h1,
+.history-dark .history-panel-heading h2,
+.history-dark .history-description p,
+.history-dark .history-empty h3,
+.history-dark .ai-history-prompt p,
+.history-dark .ai-history-reply p {
+    color: #f1f5f9;
+}
+
+.history-dark .history-sidebar-label,
+.history-dark .history-topbar,
+.history-dark .history-panel-heading p,
+.history-dark .history-intro,
+.history-dark .history-description time,
+.history-dark .history-state,
+.history-dark .history-empty p,
+.history-dark .ai-history-reply time {
+    color: #94a3b8;
+}
+
+.history-dark .history-nav-link:hover,
+.history-dark .history-nav-link.active {
+    background: #1e293b;
+    color: #bfdbfe;
+}
+
+.history-dark .history-back-link,
+.history-dark .ai-history-prompt > span,
+.history-dark .ai-history-reply > span {
+    color: #93c5fd;
+}
+
+.history-dark .history-total {
+    background: #172554;
+    color: #bfdbfe;
+}
+
+.history-dark .history-status.deleted {
+    border-color: #64748b;
+    color: #cbd5e1;
+}
+
+.history-dark .history-status.completed {
+    border-color: #3b82f6;
+    background: #172554;
+    color: #bfdbfe;
+}
+
+.history-dark .history-error {
+    border-color: #1d4ed8;
+    background: #172554;
+    color: #e2e8f0;
+}
+
+.history-dark .history-error button {
+    color: #93c5fd;
+}
+
 @media (max-width: 780px) {
     .history-sidebar {
         width: 205px;
@@ -355,6 +492,12 @@
 
     .history-content {
         padding-top: 48px;
+    }
+}
+
+@media (max-width: 840px) {
+    .history-columns {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -439,6 +582,10 @@
     }
 
     .history-description p {
-        font-size: 12px;
+        font-size: 13px;
+    }
+
+    .ai-history-list {
+        padding: 0 15px;
     }
 }

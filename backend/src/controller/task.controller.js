@@ -230,5 +230,24 @@ async function done(req,res)
         });
     }
 }
+export async function findMyTasks(userId) {
+    return taskModel.find({ userId })
+                    .sort({ createdAt: -1, _id: -1 })
+                    .limit(3);
+}
 
-export default { getTask, createTask, deleteTask, updateTask, getOneTask, getHistory, done };
+export async function getMyTasks(params) {
+    try{
+        const tasks = await findMyTasks(params);
+        return tasks;
+    }
+    catch(err)
+    {
+        console.log(err.message || "failed to fetch tasks");
+        return res.status(500).json({
+            message: "Server error while fetching tasks"
+        })
+    }
+}
+
+export default { getTask, createTask, deleteTask, updateTask, getOneTask, getHistory, done, getMyTasks };

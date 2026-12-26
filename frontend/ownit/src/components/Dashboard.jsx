@@ -3,8 +3,18 @@ import { NavLink, useNavigate } from "react-router-dom";
 import api from "../services/app";
 import "../css/dashboard.css";
 
+const MAX_TASK_DESCRIPTION_LENGTH = 199;
+const MAX_MOTIVATION_QUOTE_LENGTH = 200;
+
 function getErrorMessage(error, fallback) {
     return error.response?.data?.message || error.message || fallback;
+}
+
+function getTodayDateKey() {
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${today.getFullYear()}-${month}-${day}`;
 }
 
 function formatTaskDate(value) {
@@ -24,6 +34,19 @@ function Dashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const [darkTheme, setDarkTheme] = useState(
+        () => window.localStorage.getItem("ownit.dashboardTheme") === "dark"
+    );
+    const [userName] = useState(() => window.localStorage.getItem("ownit.username") || "Profile");
+    const [motivationQuoteKey] = useState(() => {
+        const userId = window.localStorage.getItem("ownit.userId") || "current-user";
+        return `ownit.motivation.${userId}.${getTodayDateKey()}`;
+    });
+    const [motivationQuote, setMotivationQuote] = useState(
+        () => window.localStorage.getItem(motivationQuoteKey) || ""
+    );
+    const [editingQuote, setEditingQuote] = useState(false);
+    const [quoteDraft, setQuoteDraft] = useState("");
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [newDescription, setNewDescription] = useState("");
     const [editingTask, setEditingTask] = useState(null);
@@ -34,6 +57,16 @@ function Dashboard() {
     const [reloadCount, setReloadCount] = useState(0);
     const [taskLoadFailed, setTaskLoadFailed] = useState(false);
     const navigate = useNavigate();
+
+    useEffect(() => {
+        document.documentElement.classList.toggle("ownit-dark-theme", darkTheme);
+        document.body.classList.toggle("ownit-dark-theme", darkTheme);
+
+        return () => {
+            document.documentElement.classList.remove("ownit-dark-theme");
+            document.body.classList.remove("ownit-dark-theme");
+        };
+    }, [darkTheme]);
 
     useEffect(() => {
         let active = true;
@@ -73,6 +106,10 @@ function Dashboard() {
             setError("Enter a task description before adding it.");
             return;
         }
+        if (description.length > MAX_TASK_DESCRIPTION_LENGTH) {
+            setError("Task descriptions must be fewer than 200 characters.");
+            return;
+        }
 
         setSaving(true);
         setError("");
@@ -98,6 +135,10 @@ function Dashboard() {
         const description = editingTask?.description.trim();
         if (!editingTask || !description) {
             setError("Task descriptions cannot be empty.");
+            return;
+        }
+        if (description.length > MAX_TASK_DESCRIPTION_LENGTH) {
+            setError("Task descriptions must be fewer than 200 characters.");
             return;
         }
 
@@ -167,10 +208,42 @@ function Dashboard() {
         setError("");
         try {
             await api.post("/api/auth/logout");
+            window.localStorage.removeItem("ownit.username");
+            window.localStorage.removeItem("ownit.userId");
             navigate("/", { replace: true });
         } catch (requestError) {
             setError(getErrorMessage(requestError, "Unable to log out."));
             setProfileMenuOpen(false);
+        }
+    }
+
+    function handleSaveQuote(event) {
+        event.preventDefault();
+        const quote = quoteDraft.trim();
+
+        try {
+            if (quote) {
+                window.localStorage.setItem(motivationQuoteKey, quote);
+            } else {
+                window.localStorage.removeItem(motivationQuoteKey);
+            }
+            setMotivationQuote(quote);
+            setEditingQuote(false);
+            setNotice("Today's motivation quote saved.");
+            setError("");
+        } catch (storageError) {
+            setError(getErrorMessage(storageError, "Unable to save today's quote."));
+        }
+    }
+
+    function handleThemeToggle() {
+        const nextTheme = !darkTheme;
+        setDarkTheme(nextTheme);
+
+        try {
+            window.localStorage.setItem("ownit.dashboardTheme", nextTheme ? "dark" : "light");
+        } catch (storageError) {
+            setError(getErrorMessage(storageError, "Unable to save your theme preference."));
         }
     }
 
@@ -182,7 +255,7 @@ function Dashboard() {
     });
 
     return (
-        <div className="ownit-dashboard">
+        <div className={`ownit-dashboard${darkTheme ? " dashboard-dark" : ""}`}>
             <aside className="dashboard-sidebar">
                 <NavLink className="dashboard-brand" to="/dashboard" aria-label="Own It dashboard">
                     <span className="brand-mark" aria-hidden="true">o</span>
@@ -223,19 +296,29 @@ function Dashboard() {
             <div className="dashboard-main">
                 <header className="dashboard-topbar">
                     <p className="topbar-date">{today}</p>
+                    <button
+                        type="button"
+                        className="theme-toggle"
+                        aria-label={`Switch to ${darkTheme ? "light" : "dark"} theme`}
+                        aria-pressed={darkTheme}
+                        onClick={handleThemeToggle}
+                    >
+                        <span className="theme-toggle-icon" aria-hidden="true">{darkTheme ? "☀" : "◐"}</span>
+                        <span className="theme-toggle-text">{darkTheme ? "Light mode" : "Dark mode"}</span>
+                    </button>
                     <div className="profile-wrap">
                         <button
                             type="button"
                             className="profile-button"
-                            aria-label="Open profile menu"
+                            aria-label={`Open profile menu for ${userName}`}
                             aria-expanded={profileMenuOpen}
                             onClick={() => setProfileMenuOpen((open) => !open)}
                         >
-                            W
+                            {userName}
                         </button>
                         {profileMenuOpen && (
                             <div className="profile-menu">
-                                <p className="profile-menu-name">My workspace</p>
+                                <p className="profile-menu-name">{userName}</p>
                                 <button type="button" onClick={handleLogout}>Log out</button>
                             </div>
                         )}
@@ -243,6 +326,54 @@ function Dashboard() {
                 </header>
 
                 <main className="dashboard-content">
+                    <section className="motivation-quote" aria-label="Today's motivation quote">
+                        {editingQuote ? (
+                            <form className="motivation-quote-form" onSubmit={handleSaveQuote}>
+                                <label htmlFor="motivation-quote-input">Today's motivation</label>
+                                <input
+                                    id="motivation-quote-input"
+                                    autoFocus
+                                    maxLength={MAX_MOTIVATION_QUOTE_LENGTH}
+                                    value={quoteDraft}
+                                    onChange={(event) => setQuoteDraft(event.target.value)}
+                                    placeholder="Write a quote to motivate yourself today"
+                                />
+                                <div className="motivation-quote-actions">
+                                    <span>{quoteDraft.length}/{MAX_MOTIVATION_QUOTE_LENGTH} characters</span>
+                                    <button
+                                        type="button"
+                                        className="text-button"
+                                        onClick={() => {
+                                            setQuoteDraft(motivationQuote);
+                                            setEditingQuote(false);
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button type="submit" className="primary-button">Save</button>
+                                </div>
+                            </form>
+                        ) : (
+                            <>
+                                <div className="motivation-quote-copy">
+                                    <span>TODAY'S MOTIVATION</span>
+                                    <p>{motivationQuote || "Write a quote to motivate yourself today."}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="motivation-quote-edit"
+                                    aria-label="Edit today's motivation quote"
+                                    onClick={() => {
+                                        setQuoteDraft(motivationQuote);
+                                        setEditingQuote(true);
+                                    }}
+                                >
+                                    <span aria-hidden="true">✎</span>
+                                </button>
+                            </>
+                        )}
+                    </section>
+
                     <section className="welcome-section">
                         <div>
                             <p className="eyebrow">YOUR SPACE, YOUR PACE</p>
@@ -298,11 +429,15 @@ function Dashboard() {
                                 <input
                                     id="new-task-description"
                                     autoFocus
-                                    maxLength={500}
+                                    maxLength={MAX_TASK_DESCRIPTION_LENGTH}
                                     placeholder="What needs to get done?"
                                     value={newDescription}
                                     onChange={(event) => setNewDescription(event.target.value)}
                                 />
+                                <div className="task-form-limit">
+                                    <span>Maximum 199 characters</span>
+                                    <span>{newDescription.length}/{MAX_TASK_DESCRIPTION_LENGTH}</span>
+                                </div>
                                 <div className="form-actions">
                                     <button type="button" className="text-button" onClick={() => setShowCreateForm(false)}>
                                         Cancel
@@ -431,13 +566,17 @@ function Dashboard() {
                         <input
                             id="edit-task-description"
                             autoFocus
-                            maxLength={500}
+                            maxLength={MAX_TASK_DESCRIPTION_LENGTH}
                             value={editingTask.description}
                             onChange={(event) => setEditingTask((current) => ({
                                 ...current,
                                 description: event.target.value
                             }))}
                         />
+                        <div className="task-form-limit">
+                            <span>Maximum 199 characters</span>
+                            <span>{editingTask.description.length}/{MAX_TASK_DESCRIPTION_LENGTH}</span>
+                        </div>
                         <div className="form-actions">
                             <button type="button" className="text-button" onClick={() => setEditingTask(null)} disabled={saving}>
                                 Cancel
